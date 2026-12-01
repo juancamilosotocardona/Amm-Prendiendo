@@ -152,13 +152,33 @@ class SunDocumentsForGuestsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         sun_data = next(category for category in response.context['category_data'] if category['slug'] == 'sol')
         self.assertEqual([post['title'] for post in sun_data['posts']], ['Guía para invitados'])
-        self.assertEqual(sun_data['posts'][0]['attachment'], '/media/attachments/guia-invitados.pdf')
+        self.assertEqual(
+            sun_data['posts'][0]['attachment'],
+            reverse('post_download', args=[self.document.slug]),
+        )
 
     def test_guest_can_open_published_sun_document(self):
         response = self.client.get(reverse('post_detail', args=[self.document.slug]))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Descargar documento')
+
+    def test_guest_downloads_sun_attachment(self):
+        with TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+            self.document.attachment.save('guia-invitados.pdf', ContentFile(b'PDF content'), save=True)
+
+            response = self.client.get(reverse('post_download', args=[self.document.slug]))
+            content = b''.join(response.streaming_content)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('attachment;', response['Content-Disposition'])
+        self.assertIn('guia-invitados.pdf', response['Content-Disposition'])
+        self.assertEqual(content, b'PDF content')
+
+    def test_guest_cannot_download_unpublished_sun_document(self):
+        response = self.client.get(reverse('post_download', args=['borrador-privado-sol']))
+
+        self.assertEqual(response.status_code, 404)
 
     def test_guest_cannot_open_unpublished_sun_document(self):
         response = self.client.get(reverse('post_detail', args=['borrador-privado-sol']))

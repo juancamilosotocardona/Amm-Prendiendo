@@ -138,13 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const sun = new THREE.Mesh(
     new THREE.SphereGeometry(12, 64, 64),
-    new THREE.MeshStandardMaterial({
-      emissive: 0xffd76a,
-      emissiveIntensity: 2.5,
-      color: 0xffc857,
-      roughness: 0.6,
-      metalness: 0.2,
-    })
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
   scene.add(sun);
 
@@ -170,7 +164,17 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   );
   sunGlow.scale.set(48, 48, 1);
+  sunGlow.renderOrder = 1;
   scene.add(sunGlow);
+
+  const sunLogoTexture = new THREE.TextureLoader().load(canvasHost.dataset.sunLogo);
+  sunLogoTexture.encoding = THREE.sRGBEncoding;
+  const sunLogo = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: sunLogoTexture, transparent: true, depthWrite: false })
+  );
+  sunLogo.scale.set(22, 22, 1);
+  sunLogo.renderOrder = 2;
+  sun.add(sunLogo);
 
   const starGeometry = new THREE.BufferGeometry();
   const starPositions = [];
@@ -984,7 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       planetInfoPosts.innerHTML = posts.map((post) => {
         const mediaLinks = [];
-        if (post.attachment) mediaLinks.push(`<a href="${post.attachment}" target="_blank" rel="noreferrer">${planet.key === 'sol' ? 'Descargar documento' : 'PDF/archivo'}</a>`);
+        if (post.attachment) mediaLinks.push(`<a href="${post.attachment}">${planet.key === 'sol' ? 'Descargar documento' : 'Descargar archivo'}</a>`);
         if (post.video_url) mediaLinks.push(`<a href="${post.video_url}" target="_blank" rel="noreferrer">Video</a>`);
         return `
           <article class="planet-post-card">

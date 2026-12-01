@@ -1,3 +1,9 @@
+databases:
+  - name: amm-prendiendo-db
+    databaseName: amm_prendiendo
+    user: amm_prendiendo
+    plan: basic-256mb
+
 services:
   - type: web
     name: amm-prendiendo
@@ -13,4 +19,10 @@ services:
         value: "amm-prendiendo.onrender.com,localhost,127.0.0.1"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://amm-prendiendo.onrender.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: amm-prendiendo-db
+          property: connectionString
+      - key: CLOUDINARY_URL
+        sync: false
     autoDeploy: true

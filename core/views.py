@@ -1,9 +1,12 @@
+from pathlib import PurePosixPath
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
@@ -85,7 +88,7 @@ def home(request):
                     'summary': post.summary,
                     'content': post.content,
                     'cover_image': post.cover_image.url if post.cover_image else '',
-                    'attachment': post.attachment.url if post.attachment else '',
+                    'attachment': reverse('post_download', args=[post.slug]) if post.attachment else '',
                     'video_url': post.video_url,
                     'created_at': post.created_at.isoformat(),
                 }
@@ -120,6 +123,22 @@ def post_detail(request, slug):
     if not is_sun_document(post) and not user_can_manage_content(request.user):
         raise Http404('Documento no disponible.')
     return render(request, 'core/post_detail.html', {'post': post})
+
+
+def post_download(request, slug):
+    post = get_object_or_404(Post, slug=slug)
+    if post.status != Post.PUBLISHED and not user_can_manage_content(request.user):
+        raise Http404('Publicación no disponible.')
+    if not is_sun_document(post) and not user_can_manage_content(request.user):
+        raise Http404('Documento no disponible.')
+    if not post.attachment:
+        raise Http404('Archivo no disponible.')
+
+    return FileResponse(
+        post.attachment.open('rb'),
+        as_attachment=True,
+        filename=PurePosixPath(post.attachment.name).name,
+    )
 
 
 def search_results(request):
